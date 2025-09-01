@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nested Checkbox with Indeterminate State</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .category {
+      margin-top: 10px;
+    }
+    .items {
+      margin-left: 20px;
+    }
+    label {
+      display: block;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>Nested Checkbox</h2>
+
+  <label>
+    <input type="checkbox" id="selectAll">
+    Select All
+  </label>
+
+  <div class="category">
+    <label>
+      <input type="checkbox" class="category-checkbox" data-category="fruits">
+      Fruits
+    </label>
+    <div class="items">
+      <label><input type="checkbox" class="fruit"> Apple</label>
+      <label><input type="checkbox" class="fruit"> Banana</label>
+      <label><input type="checkbox" class="fruit"> Orange</label>
+    </div>
+  </div>
+
+  <div class="category">
+    <label>
+      <input type="checkbox" class="category-checkbox" data-category="vegetables">
+      Vegetables
+    </label>
+    <div class="items">
+      <label><input type="checkbox" class="vegetable"> Carrot</label>
+      <label><input type="checkbox" class="vegetable"> Broccoli</label>
+      <label><input type="checkbox" class="vegetable"> Potato</label>
+    </div>
+  </div>
+
+  <script>
+    const selectAll = document.getElementById("selectAll");
+
+    // Build tree-like structure
+    const tree = {
+      selectAll: {
+        element: selectAll,
+        children: [
+          {
+            element: document.querySelector('.category-checkbox[data-category="fruits"]'),
+            children: [...document.querySelectorAll(".fruit")].map(el => ({ element: el, children: [] }))
+          },
+          {
+            element: document.querySelector('.category-checkbox[data-category="vegetables"]'),
+            children: [...document.querySelectorAll(".vegetable")].map(el => ({ element: el, children: [] }))
+          }
+        ]
+      }
+    };
+
+    // Set state recursively (downward)
+    function setState(node, checked) {
+      node.element.checked = checked;
+      node.element.indeterminate = false;
+      node.children.forEach(child => setState(child, checked));
+    }
+
+    // Update state upward (indeterminate logic)
+    function updateParent(node) {
+      if (!node.children.length) return;
+
+      node.children.forEach(updateParent);
+
+      const allChecked = node.children.every(c => c.element.checked && !c.element.indeterminate);
+      const noneChecked = node.children.every(c => !c.element.checked && !c.element.indeterminate);
+
+      if (allChecked) {
+        node.element.checked = true;
+        node.element.indeterminate = false;
+      } else if (noneChecked) {
+        node.element.checked = false;
+        node.element.indeterminate = false;
+      } else {
+        node.element.checked = false;
+        node.element.indeterminate = true;
+      }
+    }
+
+    // Attach listeners
+    function attachListeners(node) {
+      node.element.addEventListener("change", () => {
+        setState(node, node.element.checked);
+        updateParent(tree.selectAll);
+      });
+      node.children.forEach(attachListeners);
+    }
+
+    attachListeners(tree.selectAll);
+  </script>
+</body>
+</html>
